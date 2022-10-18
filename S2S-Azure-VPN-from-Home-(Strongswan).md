@@ -237,4 +237,29 @@ conn vpn
         keylife=3600s
         closeaction=restart
 ```
+With the previous step, we have configured the VPN connection name as "vpn" and all the settings this ones should be equal to the same configuration we are going to set up on Azure VNG.
+
+Now that we have the config file done we need the last step modify the ipsec.secrets where we are going to save the shared secret to establish the connection, again we are going to use nano:
+
+´nano ipsec.secrets´
+
+I am going to be using a simple shared secret "12345" however it is important to set the exactly same number of spaces on the syntax of the file:
+
+`192.168.1.42 40.127.239.110 :  PSK  12345`
+
+![image](https://user-images.githubusercontent.com/63377227/196563385-c7698d45-e2bf-49b6-bc71-12af8c69f63f.png)
+
+with this, we have completed the configuration and we should restart the IPsec service and check there are no issues with what we have configured, to restart the service let's use `ipsec restart`. We should get something like:
+
+![image](https://user-images.githubusercontent.com/63377227/196563755-c003a0f0-16c7-46ad-9e3e-29db546987dd.png)
+
+As our last step before connecting to the VPN on the on-premises side, we need to configure a NAT rule on the home router so we will be setting the ports 500 and 4500 used for IKEV2 and IPsec. As shown in the following picture of `netstat -nao` these ones are in UDP Listening on the Linux machine with strongSwan installed:
+
+![image](https://user-images.githubusercontent.com/63377227/196564580-3ca1dc43-8699-466b-a161-a60e8aa1e8e9.png)
+
+in order to set the NAT rule on the Home router I have identified the IP of the configuration page on my case 192.168.1.1 and accessed it over HTTP on any browser, started the advanced console and configured the NAT rules for the Linux machine IP as backend server:
+
+![image](https://user-images.githubusercontent.com/63377227/196564939-89f87512-54ea-4ced-9c03-fd5121934908.png)
+
+
 
