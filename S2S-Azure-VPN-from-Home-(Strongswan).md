@@ -1,4 +1,4 @@
-# StrongSwan
+# Why StrongSwan?
 ***
 I had become in a dilemma about how to test Azure VPN in an S2S way instead of vnet to vnet in order to be as much as possible to the real business topology and really often used VPN connections to Microsoft cloud with the purpose of the Hybrid topologies.
 
