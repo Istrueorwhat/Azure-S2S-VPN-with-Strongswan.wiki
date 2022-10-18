@@ -12,11 +12,11 @@ Learn more about it [here](https://azure.microsoft.com/es-es/products/expressrou
 So this is what this wiki is meant to explain a whole step by step on how to set up an S2S VPN connection from home with strongSwan to Azure  Virtual Network Gateway.
 ***
 # Topology
-![image](https://user-images.githubusercontent.com/63377227/196526735-5d825227-045c-4c79-8fce-7516c707cac3.png)
+![image](https://user-images.githubusercontent.com/63377227/196532392-07c06017-41d0-44d7-b0e6-34f82ef172f7.png)
 
-## Resource Summary:
+## Resource Summary
 Azure:
-  * 2 x Virtual networks (Virtual network VNET/Subnet && Web VNET/Subnet)
+  * 2 x Virtual networks (Virtual Network Gateway VNET/Subnet && Web VNET/Subnet)
   * 1 Virtual network gateway + PIP (Public IP)
   * 1 Windows server 2019 with IIS  
 
@@ -24,4 +24,6 @@ On-premises:
   * 1 ISP router with advanced settings (NAT required)
   * Linux machine (where to install StrongSwan)
   * Client machine
+
+# Resource Creation
 
