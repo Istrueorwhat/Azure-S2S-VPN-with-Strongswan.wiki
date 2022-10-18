@@ -137,3 +137,32 @@ Open your preferred browser and navigate to `http://PublicIPofVM` should retriev
 
 ![image](https://user-images.githubusercontent.com/63377227/196555635-bb16378a-bb24-4b40-bdc7-449acd70aba1.png)
 
+## Step 3 (Make sure of communication between VNET's)
+
+Now that we have the Azure resources created and prepared to go and configure the On-premises side we need to make sure there is a connection between the VNET's.
+
+For that I am going to be using the portal and creating a peering between VPN-vnet and WEB-vnet, if this is not done as soon as we are connected with the S2S VPN connection we wouldn't be able to establish a connection to the WEB server internally 
+
+Open the portal `https://portal.azure.com` and go to Resource Groups -> strongSwan -> VPN-vnet -> Peerings
+
+![image](https://user-images.githubusercontent.com/63377227/196557098-c0d5f007-f115-4ead-8035-cbc1ada8b01d.png)
+
+As shown in the picture click on add, as soon as you get the add peering page fill all the required information as follows:
+
+![image](https://user-images.githubusercontent.com/63377227/196557682-4efaaaf5-3856-41a6-a715-0fc3731f7098.png)
+
+It is important for the VPN-vnet side to select the option "Use this virtual network's gateway or Route Server" since we are going to use the VNG as the Gateway for our internal VNETS to communicate with on-premises
+
+![image](https://user-images.githubusercontent.com/63377227/196557896-19baeca6-5750-4c8a-88be-bf165750839f.png)
+
+Also on the WEB-vnet side it is important to set the option "Use the remote virtual network's gateway or Route Server" so any communication out of the Azure vnet ranges is going to be using the VNG.
+
+With everything verified we should be good to click on add and get the notification confirming both peerings had been created correctly: 
+
+![image](https://user-images.githubusercontent.com/63377227/196558375-e8e143d2-ea82-4ccc-97be-824f6add732b.png)
+
+if there is any issue please refer to the error message, which normally provides help on what needs to be done to solve the issue, in case you get stuck and it is not possible to find any solution open a support request with Microsoft support.
+
+Now that we are done with Azure side lets move on to install and check what it is required in on-premises.
+
+# On-premises Setup
