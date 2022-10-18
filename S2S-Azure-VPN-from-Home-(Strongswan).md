@@ -27,7 +27,7 @@ On-premises:
   * Linux machine (where to install StrongSwan)
   * Client machine
 
-# Resource Creation
+# Azure Resource Creation
 
 ***
 **NOTE: I am going to be using Azure Powershell this is also possible to be done with Azure CLI and Portal.**
