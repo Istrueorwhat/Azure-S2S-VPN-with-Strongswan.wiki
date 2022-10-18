@@ -137,7 +137,7 @@ Open your preferred browser and navigate to `http://PublicIPofVM` should retriev
 
 ![image](https://user-images.githubusercontent.com/63377227/196555635-bb16378a-bb24-4b40-bdc7-449acd70aba1.png)
 
-## Step 3 (Make sure of communication between VNET's)
+## Step 4 (Make sure of communication between VNET's)
 
 Now that we have the Azure resources created and prepared to go and configure the On-premises side we need to make sure there is a connection between the VNET's.
 
@@ -166,3 +166,75 @@ if there is any issue please refer to the error message, which normally provides
 Now that we are done with Azure side lets move on to install and check what it is required in on-premises.
 
 # On-premises Setup
+
+From an on-premises perspective now we are going to need some quick steps to get ready, first of all, it is needed to have a Linux bases system to install strongSwan, I personally had a Laptop with a Kali distro installed on it and will use it for this test however if you do not have any physical machine it is possible to create a Virtual one using VirtualBox or VMware virtualization software (or any other).
+
+Also, you need a client machine your personal computer running Windows 10 or Windows 11 should be fine.
+
+Last but not least we need to get to know which is our home network range and how to access the home router, normally Home ranges are 192.168.0.0/24 or 192.168.1.0/24 and usually, the Router configuration could be accessed over the first IP of this ranges which is also the gateway of all the devices connected to the network.
+
+Now that we know that I am moving to the Linux machine to install strongSwan for that I am going to connect over SSH to my Kali machine and install the service:
+
+Login with `ssh user@privateIP` as soon you have logged in elevate the privileges to root user `sudo su`.
+
+install the strongSwan software with the following command:
+`apt install strongswan`
+
+It is required to enable some configuration on the system in order to be able to forward the packets to the VPN network as soon it is established since the VM by default it is not configured with such a feature.
+
+we are going to modify the system variable file located on `/etc` for that we could use one of our terminal text editors (I am going to use nano):
+
+`nano /etc/sysctl.conf`
+
+![image](https://user-images.githubusercontent.com/63377227/196561181-b75d4fcd-b7f1-43fb-96b0-de649c2cd65f.png)
+
+Let's move to the end of the file with the down arrow and add the following lines:
+
+```
+net.ipv4.ip_forward = 1
+net.ipv4.conf.all.accept_redirects = 0
+net.ipv4.conf.all.send_redirects = 0
+```
+
+should look something like this:
+
+![image](https://user-images.githubusercontent.com/63377227/196561333-7c7b4a4f-26d5-48b8-b533-3e875a1bb420.png)
+
+Save the file and move on to the next step which is going to modify the IPsec config files required for the VPN connection `/etc/ipsec.conf` and `/etc/ipsec.secrets` before changing any setting lets make a backup of the current configuration so in case there is any issue we could recover the files easily:
+
+`cp /etc/ipsec.conf /etc/ipsec.conf.bk`  
+`cp /etc/ipsec.secrets /etc/ipsec.secrets.bk`
+
+Now it is time to configure the `/etc/ipsec.conf` for that let's use `nano` again and add the following lines to the file:
+
+`nano /etc/ipsec.conf`
+
+add the following:
+
+```
+config setup
+        charondebug="ike 1, knl 1, cfg 0"
+        uniqueids=no
+        charondebug="all"
+
+conn vpn
+        type=tunnel
+        keyexchange=ikev2
+        aggressive=no
+        authby=psk
+        auto=add
+        ike=aes256-sha1-modp1024
+        esp=aes128-sha1
+        ikelifetime=480m
+        left=<PUBLIC_IP_VNG>
+        leftsubnet=<Subnet in azure>
+        right=<PRIVATE_IP_LINUX>
+        rightsubnet=192.168.1.0/24 (Change this with your on-premises subnet)
+        dpddelay=300s
+        dpdtimeout=45s
+        dpdaction=restart
+        rekey=no
+        keylife=3600s
+        closeaction=restart
+```
+
