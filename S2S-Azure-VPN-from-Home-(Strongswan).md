@@ -18,7 +18,9 @@ So this is what this wiki is meant to explain a whole step by step on how to set
 Azure:
   * 2 x Virtual networks (Virtual Network Gateway VNET/Subnet && Web VNET/Subnet)
   * 1 Virtual network gateway + PIP (Public IP)
-  * 1 Windows server 2019 with IIS  
+  * 1 Windows server 2016 with IIS
+
+IIS is not completely necessary for VPN creation it is just to make the deployment practical having a separate Virtual Network inside azure to test the VPN from the Client machine on-premises accessing the web content. 
 
 On-premises:
   * 1 ISP router with advanced settings (NAT required)
@@ -31,6 +33,7 @@ On-premises:
 **NOTE: I am going to be using Azure Powershell this is also possible to be done with Azure CLI and Portal.**
 ***
 
+## Step 1 (VNG creation)
 I will start by creating the Virtual Network Gateway diagram side resources VNET/Subnet, VNG + PIP using Azure Powershell from [Sample](https://learn.microsoft.com/en-us/azure/vpn-gateway/scripts/vpn-gateway-sample-create-vpn-gateway-powershell), modified some variables to accommodate with our diagram IP ranges:
 
 
@@ -79,5 +82,58 @@ New-AzVirtualNetworkGateway -Name $GWName -ResourceGroupName $RG `
 -Location $Location -IpConfigurations $gwipconfig -GatewayType Vpn `
 -VpnType RouteBased -GatewaySku VpnGw2
 ```
+## Step 2 (Windows Server 2019 + IIS)
 
-***
+I will use the following Azure PowerShell script to create the Windows Server 2016 Datacenter and after creation, I invoke the command to install the IIS service. As you could see on the Script I am creating the VM with a public IP and allowing ports 80 (HTTP) and 3389 (RDP). This is only to test after creation as soon we have the S2S VPN we are going to be accessing the WEB over private IP.
+
+```
+# Declare variables
+  $RG = "strongSwan"
+  $VMname = "WebServer"
+  $Location = "North Europe"
+  $VNetName  = "WEB-vnet"
+  $FESubName = "default"
+  $VNetPrefix1 = "172.16.0.0/16"
+  $FESubPrefix = "172.16.0.0/24"
+
+# Create a virtual network
+$virtualNetwork = New-AzVirtualNetwork `
+  -ResourceGroupName $RG `
+  -Location $Location `
+  -Name $VNetName `
+  -AddressPrefix $VNetPrefix1
+# Create a subnet configuration
+$subnetConfig = Add-AzVirtualNetworkSubnetConfig `
+  -Name $FESubName `
+  -AddressPrefix $FESubPrefix `
+  -VirtualNetwork $virtualNetwork
+# Set the subnet configuration for the virtual network
+$virtualNetwork | Set-AzVirtualNetwork
+#Create VM
+New-AzVm `
+    -ResourceGroupName $RG `
+    -Name $VMname `
+    -Location $Location `
+    -VirtualNetworkName $VNetName `
+    -SubnetName $FESubName `
+    -SecurityGroupName 'myNetworkSecurityGroup' `
+    -PublicIpAddressName 'myPublicIpAddress' `
+    -OpenPorts 80,3389
+```
+While the script it is running it is going to pop up with the following window:
+
+![Usercredentials](https://user-images.githubusercontent.com/63377227/196552076-e0fb3487-9560-40ff-9167-6c90cf2df0de.png)
+
+You have to enter the _UserName_ and _Password_ for the admin user of the Web VM and save them you will need it if RDP is required.
+
+As soon VM is created we have to run the following command on Powershell to install the IIS service for that we are going to RDP on the VM using the Public IP and run it on PowerShell as Admin, as soon finishes we could go and try to access the website over the public IP of the VM to make sure the Web server is running correctly:
+
+```
+Install-WindowsFeature -Name Web-Server -IncludeManagementTools
+```
+![image](https://user-images.githubusercontent.com/63377227/196554934-0cad0dea-774f-42ac-acfe-4980eb0e0a38.png)
+
+Open your preferred browser and navigate to `http://PublicIPofVM` should retrieve the default website of IIS as follow:
+
+![image](https://user-images.githubusercontent.com/63377227/196555635-bb16378a-bb24-4b40-bdc7-449acd70aba1.png)
+
