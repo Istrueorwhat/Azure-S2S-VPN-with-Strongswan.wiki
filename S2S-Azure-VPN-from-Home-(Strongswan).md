@@ -261,5 +261,61 @@ in order to set the NAT rule on the Home router I have identified the IP of the 
 
 ![image](https://user-images.githubusercontent.com/63377227/196564939-89f87512-54ea-4ced-9c03-fd5121934908.png)
 
+# Create a connection on Azure VNG
+
+Now that we have all the settings configured and all the resources created on Azure, we are still missing the VPN connection on the Azure VNG, in order to create this we are going to run the following Powershell script:
+
+```
+#Declare Variables
+$LNGName = "Onpremises-VPN"
+$RG = "strongSwan"
+$Location = "North Europe"
+$GWName = "GW"
+# Create the local network gateway
+New-AzLocalNetworkGateway -Name $LNGName -ResourceGroupName $RG `
+ -Location $Location -GatewayIpAddress 'PublicIPofISP' -AddressPrefix @('192.168.1.0/24')
+# Configure your on-premises VPN device
+# Create the VPN connection
+$gateway1 = Get-AzVirtualNetworkGateway -Name $GWName -ResourceGroupName $RG
+$local = Get-AzLocalNetworkGateway -Name $LNGName -ResourceGroupName $RG
+New-AzVirtualNetworkGatewayConnection -Name VNet1toSite1 -ResourceGroupName $RG `
+-Location $Location -VirtualNetworkGateway1 $gateway1 -LocalNetworkGateway2 $local `
+-ConnectionType IPsec -ConnectionProtocol IKEv2 -RoutingWeight 10 -SharedKey '12345'
+```
+As soon as the script completes and if there has not been any issue we should be fine to start the VPN connection from the Linux machine in order to do that we could go to the Linux VM and run the following command:
+
+`ipsec up vpn`
+
+if everything is fine we should get the following output confirming it is connected successfully:
+
+![image](https://user-images.githubusercontent.com/63377227/196566591-cf555037-6fc7-4565-a6be-41035d1b6df1.png)
+
+# Testing connectivity
+
+Now that we have connectivity it is time to try accessing the Website however this time using the internal IP of the Web server from the client machine on-premises. By checking the Private IP on the portal we see it is 172.16.0.4 I do open a browser and attempt to reach `http://172.16.0.4` however I am still unable to connect:
+
+![image](https://user-images.githubusercontent.com/63377227/196567064-59f11d02-9b8c-4037-a502-2dea24591943.png)
+
+and this is because the Client machine in on-premises by default it is using as a gateway the Home router IP 192.168.1.1 and doesn't know how to reach this other internal subnet. If we check on Windows the routes we do see all of them are going to the home router:
+Command `route print`
+
+![image](https://user-images.githubusercontent.com/63377227/196567266-5e892d2b-2b60-4dac-8b36-5634c572333f.png)
+
+We need to add a route for destination 172.16.0.0/24 to go over the Linux VPN machine, this is possible to accomplish with the following command in Powershell as administrator:
+
+`route add 172.16.0.0 mask 255.255.255.0 192.168.1.42`
+
+![image](https://user-images.githubusercontent.com/63377227/196568058-3c560b9a-c4e7-4a57-8345-f23a4d3c3dea.png)
+
+and `route print` looks like this:
+
+![image](https://user-images.githubusercontent.com/63377227/196568118-0de10a09-d36f-4c95-9608-912a49046e4b.png)
+
+Looking back to the browser now I am able to access the website content:
+
+![image](https://user-images.githubusercontent.com/63377227/196568698-0b8190a0-0225-481c-a6d7-c1c9b392520e.png)
+
+Congrats you reached the end successfully!! 👍 
+
 
 
